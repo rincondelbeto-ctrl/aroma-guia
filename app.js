@@ -24,6 +24,25 @@
     { nombre: "Dulce Calma", beneficio: "Ayuda a bajar la ansiedad.", composicion: "Lavanda y Naranja.", aplicacion: "Frotar en manos y oler, o frotar en la nuca.", aceites: ["Lavanda", "Naranja silvestre"] },
     { nombre: "Balance", beneficio: "Balance emocional.", composicion: "Abeto negro, Manzanilla, Incienso y Flor de Osmanto.", aplicacion: "Muñecas, cuello o planta del pie.", aceites: ["Manzanilla romana", "Incienso"] },
   ];
+  // Búsquedas que muestran un roll-on recomendado (sin tildes).
+  const RECOMENDADOS = {
+    "Dulce Calma": ["ansiedad", "ansioso", "ansiosa", "calma"],
+    "Pausa": ["relajacion", "relajarse", "relajar", "estres", "calma"],
+    "Buenas Noches": ["insomnio", "dormir", "sueno", "calma"],
+    "Aire Nuevo": ["animo", "energia"],
+    "Mente clara": ["concentracion", "enfoque", "foco"],
+    "Equilibrio": ["equilibrio emocional"],
+    "Balance": ["equilibrio emocional", "balance emocional"],
+    "Respira": ["congestion", "congestion nasal", "descongestionante", "respirar", "nariz tapada"],
+    "Alivio Puro": ["dolor de cabeza", "cefalea"],
+  };
+
+  function esRecomendado(nombre, q) {
+    return RECOMENDADOS[nombre].some(
+      (clave) => clave.startsWith(q) && q.length >= Math.min(clave.length, clave.includes(" ") ? 10 : 4)
+    );
+  }
+
   const USO_RESPONSABLE = "Uso externo. Evita ojos y mucosas. No aplicar sobre piel irritada. Mantener fuera del alcance de los niños. Ante embarazo, lactancia o condiciones de salud, consulta a un profesional.";
 
   function normalize(s) {
@@ -115,13 +134,14 @@
     card.appendChild(p);
   }
 
-  function renderEvoque(e) {
+  function renderEvoque(e, recomendado) {
     const card = document.createElement("article");
     card.className = "card card-evoque";
     const titulo = document.createElement("h2");
     titulo.className = "card-title";
     titulo.textContent = `${e.nombre} · Évoque`;
     card.appendChild(titulo);
+    if (recomendado) addParrafo(card, "label", "Recomendado para tu búsqueda");
     addParrafo(card, "usos", e.beneficio);
     addParrafo(card, "label", "Composición");
     addParrafo(card, "usos", e.composicion);
@@ -165,7 +185,7 @@
 
     const { condiciones, aceites } = search(q);
     const qn = normalize(q);
-    const evoque = EVOQUE.filter((e) => normalize(e.nombre).startsWith(qn));
+    const evoque = EVOQUE.filter((e) => normalize(e.nombre).startsWith(qn) || esRecomendado(e.nombre, qn));
     const total = condiciones.length + aceites.length + evoque.length;
 
     if (total === 0) {
@@ -184,7 +204,7 @@
     const frag = document.createDocumentFragment();
     // Si se busca un aceite por su nombre, su ficha va primero.
     const porNombre = (a) => normalize(a.nombre).startsWith(qn);
-    for (const e of evoque) frag.appendChild(renderEvoque(e));
+    for (const e of evoque) frag.appendChild(renderEvoque(e, esRecomendado(e.nombre, qn)));
     for (const a of aceites.filter(porNombre)) frag.appendChild(renderAceite(a));
     for (const f of condiciones) frag.appendChild(renderCondicion(f));
     for (const a of aceites.filter((x) => !porNombre(x))) frag.appendChild(renderAceite(a));
