@@ -12,6 +12,20 @@
 
   let DATA = { aceites: [], fichas: [] };
 
+  // Roll-on / bruma del catálogo Évoque. "aceites" usa los nombres de data.json.
+  const EVOQUE = [
+    { nombre: "Alivio Puro", beneficio: "Alivia dolores de cabeza.", composicion: "Menta e Incienso.", aplicacion: "Frente, sienes y parte posterior del cuello.", aceites: ["Menta", "Incienso"] },
+    { nombre: "Aire Nuevo", beneficio: "Ánimo positivo.", composicion: "Bergamota, Naranja y Menta.", aplicacion: "Frente, sienes y parte posterior del cuello.", aceites: ["Bergamota", "Naranja silvestre", "Menta"] },
+    { nombre: "Pausa", beneficio: "Relajación.", composicion: "Lavanda, Naranja, Bergamota e Incienso.", aplicacion: "Frente, sienes y parte posterior del cuello.", aceites: ["Lavanda", "Naranja silvestre", "Bergamota", "Incienso"] },
+    { nombre: "Mente clara", beneficio: "Activa la mente, para concentración y enfoque.", composicion: "Romero, Bergamota, Menta y Mandarina.", aplicacion: "Frente, sienes y parte posterior del cuello.", aceites: ["Romero", "Bergamota", "Menta", "Mandarina"] },
+    { nombre: "Equilibrio", beneficio: "Equilibrio emocional.", composicion: "Mandarina, Geranio e Ylang.", aplicacion: "Planta de pies, pecho o muñecas.", aceites: ["Mandarina", "Geranio", "Ylang Ylang"] },
+    { nombre: "Respira", beneficio: "Descongestionante.", composicion: "Eucalipto, Menta y Limón.", aplicacion: "Planta de pies, pecho o tabique nasal.", aceites: ["Eucalipto", "Menta", "Limón"] },
+    { nombre: "Buenas Noches", beneficio: "Para un sueño profundo.", composicion: "Lavanda.", aplicacion: "Planta de pies o muñecas.", aceites: ["Lavanda"] },
+    { nombre: "Dulce Calma", beneficio: "Ayuda a bajar la ansiedad.", composicion: "Lavanda y Naranja.", aplicacion: "Frotar en manos y oler, o frotar en la nuca.", aceites: ["Lavanda", "Naranja silvestre"] },
+    { nombre: "Balance", beneficio: "Balance emocional.", composicion: "Abeto negro, Manzanilla, Incienso y Flor de Osmanto.", aplicacion: "Muñecas, cuello o planta del pie.", aceites: ["Manzanilla romana", "Incienso"] },
+  ];
+  const USO_RESPONSABLE = "Uso externo. Evita ojos y mucosas. No aplicar sobre piel irritada. Mantener fuera del alcance de los niños. Ante embarazo, lactancia o condiciones de salud, consulta a un profesional.";
+
   function normalize(s) {
     return (s || "")
       .toString()
@@ -94,10 +108,39 @@
     return node;
   }
 
+  function addParrafo(card, clase, texto) {
+    const p = document.createElement("p");
+    p.className = clase;
+    p.textContent = texto;
+    card.appendChild(p);
+  }
+
+  function renderEvoque(e) {
+    const card = document.createElement("article");
+    card.className = "card card-evoque";
+    const titulo = document.createElement("h2");
+    titulo.className = "card-title";
+    titulo.textContent = `${e.nombre} · Évoque`;
+    card.appendChild(titulo);
+    addParrafo(card, "usos", e.beneficio);
+    addParrafo(card, "label", "Composición");
+    addParrafo(card, "usos", e.composicion);
+    addParrafo(card, "label", "Aplicación");
+    addParrafo(card, "aplicacion", e.aplicacion);
+    addParrafo(card, "advertencia", USO_RESPONSABLE);
+    return card;
+  }
+
   function renderAceite(a) {
     const node = tplAceite.content.cloneNode(true);
     node.querySelector(".card-title").textContent = a.nombre;
     node.querySelector(".usos").textContent = a.usos;
+    const nombres = EVOQUE.filter((e) => e.aceites.includes(a.nombre)).map((e) => e.nombre);
+    if (nombres.length) {
+      const card = node.querySelector(".card");
+      addParrafo(card, "label", "En nuestros roll-on Évoque");
+      addParrafo(card, "usos evoque-nombres", nombres.join(", "));
+    }
     return node;
   }
 
@@ -121,7 +164,9 @@
     }
 
     const { condiciones, aceites } = search(q);
-    const total = condiciones.length + aceites.length;
+    const qn = normalize(q);
+    const evoque = EVOQUE.filter((e) => normalize(e.nombre).startsWith(qn));
+    const total = condiciones.length + aceites.length + evoque.length;
 
     if (total === 0) {
       emptyEl.hidden = false;
@@ -133,11 +178,16 @@
     statusEl.textContent =
       `${total} resultado${total === 1 ? "" : "s"}` +
       (condiciones.length ? ` · ${condiciones.length} ficha(s)` : "") +
-      (aceites.length ? ` · ${aceites.length} aceite(s)` : "");
+      (aceites.length ? ` · ${aceites.length} aceite(s)` : "") +
+      (evoque.length ? ` · ${evoque.length} roll-on Évoque` : "");
 
     const frag = document.createDocumentFragment();
+    // Si se busca un aceite por su nombre, su ficha va primero.
+    const porNombre = (a) => normalize(a.nombre).startsWith(qn);
+    for (const e of evoque) frag.appendChild(renderEvoque(e));
+    for (const a of aceites.filter(porNombre)) frag.appendChild(renderAceite(a));
     for (const f of condiciones) frag.appendChild(renderCondicion(f));
-    for (const a of aceites) frag.appendChild(renderAceite(a));
+    for (const a of aceites.filter((x) => !porNombre(x))) frag.appendChild(renderAceite(a));
     resultsEl.appendChild(frag);
   }
 

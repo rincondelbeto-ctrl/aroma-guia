@@ -204,3 +204,12 @@ main {
   font-size: 0.75rem;
   text-align: center;
 }
+
+.card-evoque .card-title::before {
+  content: "✨ ";
+}
+
+.evoque-nombres {
+  font-weight: 600;
+  color: var(--green-dark);
+}
